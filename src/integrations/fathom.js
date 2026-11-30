@@ -25,9 +25,9 @@ export async function handleMeetingEnded(meeting, { runEngine, seen = new Set() 
   if (id && seen.has(id)) return { skipped: "duplicate" };
   const text = transcriptText(meeting);
   if (!text.trim()) return { skipped: "no transcript" };
-  if (id) seen.add(id);
   const client = (meeting.calendar_invitees || meeting.attendees || []).map((a) => a.name || a.email).filter(Boolean).join(", ");
   const r = await runEngine("callintel", { text: `Meeting: ${meeting.title || "Client call"}\n\n${text}`, from: client || "Client call", channel: "Recorded call" });
+  if (id) seen.add(id);   // only after it worked, so a call that failed can still be retried
   const t = r.result;
   return {
     title: meeting.title || "Client call",

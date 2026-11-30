@@ -55,7 +55,7 @@ created with every action item inside. Tested with stand-ins; I would connect it
 | Responsibility | Where |
 |---|---|
 | Audit workflows and find the highest-impact automations | The ad-lead audit (85 hours to first reply) decided what to build: [Ad Desk](07-ad-desk.md); [how I work](12-how-i-work.md) |
-| Design, build, test and deploy with Claude Code, Grok and related APIs | Every system; [`engine.js`](../src/desk-engine/engine.js); 28 tests |
+| Design, build, test and deploy with Claude Code, Grok and related APIs | Every system; [`engine.js`](../src/desk-engine/engine.js); 42 JavaScript tests and 5 Python tests, run on every push |
 | Integrate with Monday.com, GHL, email, call recording, calendar, lead data | Monday (live), GoHighLevel and Fathom connectors, email sending, Calendly (agency), Sales Navigator and Apify |
 | Reliable, monitored, easy-to-update prompts, agents and workflows | Timers and backups everywhere; [monitoring](../src/monitoring/metrics.js); instructions kept outside the code so they can be updated without a deploy |
 | Write documentation and train the team | This repository; plain-English guides and slide decks for every system; [how I work](12-how-i-work.md) |

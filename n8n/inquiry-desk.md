@@ -26,14 +26,16 @@ flowchart LR
 | Grok sorts it | Reads, translates, sets urgency, drafts the reply; 45 s timer; on error, the error branch goes to Claude |
 | Read Grok's answer | Checks the answer is in the fixed shape; a scrambled answer also goes to Claude |
 | Backup: Claude | Only runs if Grok is slow, errors or answers wrongly |
-| Safety checks and Monday row | Banned claims and under-70% confidence flagged; backup answers flagged; the action set by code from what the buyer wants (send quote, send catalogue, arrange sample, custom design brief, resolve complaint, order or payment, follow up); deadline from urgency (2 h, 24 h, 3 days, 7 days); the owner from a fixed list (director, telecaller, production, export) |
+| Safety checks and Monday row | "Stop contacting me" forced urgent; "I will cancel", money promises, capitals, banned claims and under-70% confidence flagged; backup answers flagged; the action set by code from what the buyer wants (send quote, send catalogue, arrange sample, custom design brief, resolve complaint, order or payment, follow up); deadline from urgency (2 h, 24 h, 3 days, 7 days); the owner from a fixed list (director, telecaller, production, export) |
 | Add row + full message | Team's Monday board: 11 columns filled (urgency, action, owner, channel, brand, language, country, hot score, hours to act, requirement, next step), then the message, translation and reply added inside |
 | Send result back | The caller always gets an answer, even if Monday is down |
 
 Proven live: with Grok switched off, Claude answered in about 8 s; the same message again was skipped in 0 s; a wrong key was refused.
 
-One difference from the website engine: the "stop contacting me" and "cancel" rules run in the engine (`applyRules`), not yet in this
-n8n workflow. Adding them to the workflow's safety box is the next change.
+On 30 Nov 2026 the safety box gained the engine's other fixed rules (the same patterns as `applyRules`): "stop contacting me" is forced
+urgent, "I will cancel" is flagged, and replies that promise money or shout in capitals are flagged, all checked on the original message
+and its English translation. Checked on six test messages (English, curly apostrophe, a bare STOP, Arabic, "cancel the meeting", a refund
+promise). This exported file has the change; the running copy picks it up the next time the workflow is imported.
 
 Two of them are exported next to this file ([telecaller.workflow.json](telecaller.workflow.json), [ad-desk.workflow.json](ad-desk.workflow.json)). Six more workflows are built and ready (Lead Gen replies every 30 minutes, Meta Ad Desk, AI Telecaller,
 Image Studio budget check at 8 pm, gold price alert at 1 pm, morning digest at 9 am), each with the same

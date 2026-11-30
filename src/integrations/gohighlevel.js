@@ -47,8 +47,8 @@ export async function handleInbound(event, { runEngine, module = "support", seen
   if (id && seen.has(id)) return { skipped: "duplicate" };
   const text = String(event.body || event.message || "").trim();
   if (!text) return { skipped: "empty message" };
-  if (id) seen.add(id);
   const r = await runEngine(module, { text, from: event.contactName || event.contactId, channel: event.messageType || "SMS" });
+  if (id) seen.add(id);   // only after it worked, so a message that failed can still be retried
   const t = r.result;
   return {
     contactId: event.contactId,

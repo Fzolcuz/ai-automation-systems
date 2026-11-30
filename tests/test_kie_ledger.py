@@ -48,6 +48,27 @@ class SpendingSafety(unittest.TestCase):
         kie.pictures(self.plan(['a', 'b']))
         self.assertEqual(len(self.sent), 1)          # only "b" is paid for
 
+    def test_two_runs_at_the_same_moment_pay_once(self):
+        # Another run reserves "a" after this run has read the ledger but before it sends: this run must skip it.
+        real_upload = kie.upload
+        def upload_then_other_run_claims(url, name):
+            kie.claim({}, os.path.join(kie.EXT, 'a.png'), 'picture')
+            return real_upload(url, name)
+        kie.upload = upload_then_other_run_claims
+        kie.pictures(self.plan(['a', 'b']))
+        self.assertEqual(len(self.sent), 1)          # only "b"; "a" belongs to the other run
+
+    def test_a_refused_request_may_be_sent_again(self):
+        def refuse(method, url, body=None):
+            if 'createTask' in url:
+                self.sent.append(body)
+                return {'code': 500, 'msg': 'busy'}
+            return {'data': {}}
+        kie.api = refuse
+        kie.pictures(self.plan(['a']))
+        self.assertEqual(kie.load_ledger()[os.path.join(kie.EXT, 'a.png')]['state'], 'failed')
+        self.assertTrue(kie.claim({}, os.path.join(kie.EXT, 'a.png'), 'picture'))
+
     def test_ledger_writes_merge_instead_of_overwriting(self):
         first, second = {}, {}
         kie.note(first, 'x.png', state='sent')

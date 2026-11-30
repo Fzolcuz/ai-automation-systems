@@ -112,9 +112,9 @@ def _unlock(fh):
         fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
 
 
-def note(ledger, out, **kw):
-    """Record one request. Several runs can share the ledger at the same time, so the file is locked, re-read and
-    merged before every write: no run can overwrite another run's entries."""
+def _with_ledger(ledger, change):
+    """Lock the ledger, re-read it, apply `change` to the copy on disk, save it, and return what `change` returned.
+    Several runs can share the ledger at the same time; no run can overwrite another run's entries."""
     lock = open(LEDGER + '.lock', 'a+')
     for _ in range(600):
         try:
@@ -126,14 +126,34 @@ def note(ledger, out, **kw):
         raise SystemExit('STOPPED: could not lock the ledger')
     try:
         disk = load_ledger()
-        disk[out] = {**disk.get(out, {}), **kw, 'at': time.strftime('%Y-%m-%d %H:%M:%S')}
+        result = change(disk)
         tmp = LEDGER + f'.{os.getpid()}.tmp'
         with open(tmp, 'w', encoding='utf-8') as fh:
             json.dump(disk, fh, indent=1)
         os.replace(tmp, LEDGER)
         ledger.clear(); ledger.update(disk)
+        return result
     finally:
         _unlock(lock); lock.close()
+
+
+def note(ledger, out, **kw):
+    """Record one request (merged into whatever the ledger already says about it)."""
+    def change(disk):
+        disk[out] = {**disk.get(out, {}), **kw, 'at': time.strftime('%Y-%m-%d %H:%M:%S')}
+    _with_ledger(ledger, change)
+
+
+def claim(ledger, out, kind):
+    """Reserve one paid request BEFORE it is sent. The check and the reservation happen inside the same lock, so two
+    runs started at the same moment cannot both pay for it. Returns False if it is already sending, sent or done.
+    A run that crashes after reserving leaves the entry at 'sending': it is never sent again by itself (a person checks)."""
+    def change(disk):
+        if disk.get(out, {}).get('state') in ('sending', 'sent', 'done'):
+            return False
+        disk[out] = {**disk.get(out, {}), 'state': 'sending', 'kind': kind, 'at': time.strftime('%Y-%m-%d %H:%M:%S')}
+        return True
+    return _with_ledger(ledger, change)
 
 
 def guard(count, each, what):
@@ -181,7 +201,9 @@ def pictures(plan_name, stage=''):
             tasks[rec['id']] = (r['shot'], out)
             continue
         send.append(r)
-    guard(len(send), 6 if os.environ.get('PIC_MODEL', 'nb21') == 'nb21' else 10, 'pictures')
+    each = 6 if os.environ.get('PIC_MODEL', 'nb21') == 'nb21' else 10
+    guard(len(send), each, 'pictures')
+    cap, spent = os.environ.get('MAX_CREDITS'), 0
     kie = {}
     for h in {h for r in send for h in r['order']}:
         kie[h] = upload(plan['uniq'][h], h)
@@ -189,6 +211,12 @@ def pictures(plan_name, stage=''):
     for r in send:
         out = os.path.join(EXT, f"{r['task']}.png")
         refs = [kie[h] for h in r['order']]
+        # The credit cap is checked again during the run, not only when it is planned
+        if cap and spent + each > float(cap):
+            raise SystemExit(f'STOPPED: the next picture would pass MAX_CREDITS={cap} ({spent} credits sent so far)')
+        if not claim(ledger, out, 'picture'):
+            print('skipped, another run already has it:', r['shot'], flush=True)
+            continue
         # Nano Banana 2.1 by default; GPT Image only when asked for by name
         if os.environ.get('PIC_MODEL', 'nb21') == 'nb21':
             # Nano Banana 2.1 at 2K: 6 credits a picture instead of 10, same quality in our tests
@@ -198,7 +226,9 @@ def pictures(plan_name, stage=''):
         t = api('POST', 'https://api.kie.ai/api/v1/jobs/createTask', body)
         if t.get('code') != 200:
             print('REFUSED', r['shot'], t.get('code'), t.get('msg'), flush=True)
+            note(ledger, out, state='failed')   # kie charges nothing for a refused request, so it may be sent again
             continue
+        spent += each
         tasks[t['data']['taskId']] = (r['shot'], out)
         note(ledger, out, id=t['data']['taskId'], state='sent', kind='picture')
         print('sent', r['shot'], flush=True)

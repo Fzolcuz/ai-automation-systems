@@ -35,6 +35,5 @@ kie.ai was **half the price** of Atlas Cloud for pictures and **73% cheaper** fo
 127 rings processed, 1,200 pictures made so far (not every ring has the full set yet); 318 recoloured.
 
 ## What I would change next
-* Move the "already sent?" check inside the ledger lock and write a "sending" entry before the paid call, so even a crash or two simultaneous runs can never pay twice.
-* Check `MAX_CREDITS` during a run, not only when it is planned.
+* Done on 30 Nov 2026: the "already sent?" check now happens inside the ledger lock, which writes a "sending" entry before the paid call, so two runs at the same moment pay once (tested); a refused request is marked failed so it may be sent again; `MAX_CREDITS` is checked again before each picture.
 * Automatic checks of each picture against the CAD drawing, so a person only looks at the doubtful ones.

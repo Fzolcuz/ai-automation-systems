@@ -57,12 +57,13 @@ src/
   integrations/fathom.js       Call intelligence: a recorded client call becomes summary, action items, sentiment,
                                upsell signals and a Monday item
   monitoring/metrics.js        Response times, backup-AI rate, review rate, cost and hours saved, with alerts
-  server.js                    Webhook endpoints (/api/run, /webhooks/ghl, /webhooks/fathom, /api/metrics) with a shared
-                               secret, a 1 MB limit, duplicate checks and a run log for monitoring
+  server.js                    Webhook endpoints (/api/run, /webhooks/ghl, /webhooks/fathom, /api/metrics, /api/failed) with a
+                               shared secret, a 1 MB limit, duplicate checks saved to disk, failed messages kept for retry,
+                               and a run log for monitoring
   image-studio/kie_batch.py    The spending safety of the image pipeline: a locked, shared ledger so nothing
                                is ever paid for twice, a credit cap that stops a run before anything is sent,
                                and a 3-picture first stage before the other 21 are paid for
-tests/                         40 JavaScript tests (npm test) + 3 Python tests for the image ledger
+tests/                         42 JavaScript tests (npm test) + 5 Python tests for the image ledger
 evals/                         12 support test tickets with expected answers, and a script that scores the live desk
 n8n/                           Three real n8n workflows, exported (instructions removed): the live Inquiry Desk, the
                                Telecaller (call finished to Monday row and follow-up task) and the Ad Desk (new Meta lead
@@ -74,7 +75,7 @@ docs/                          One page per system: flow, decisions, safety, cos
 
 ## How to run
 
-* Tests (Node 20+): `npm test` runs 40 tests; `python -m unittest discover -s tests -p "test_*.py"` runs the 3 image-ledger tests. No keys or network needed: the AI, Monday, GoHighLevel and kie.ai calls are replaced by stand-ins.
+* Tests (Node 20+): `npm test` runs 42 tests; `python -m unittest discover -s tests -p "test_*.py"` runs the 5 image-ledger tests. No keys or network needed: the AI, Monday, GoHighLevel and kie.ai calls are replaced by stand-ins.
 * Live accuracy check (needs keys, about half a cent a ticket): `npm run eval`.
 * Webhook server: `WEBHOOK_SECRET=... node src/server.js`.
 * The desk engine needs `XAI_API_KEY`, `ANTHROPIC_API_KEY`, the private instructions and, optionally, `MONDAY_API_TOKEN` and `MONDAY_BOARD_ID` (see `.env.example`).
