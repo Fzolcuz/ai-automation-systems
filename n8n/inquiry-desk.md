@@ -35,7 +35,7 @@ Proven live: with Grok switched off, Claude answered in about 8 s; the same mess
 On 30 Nov 2026 the safety box gained the engine's other fixed rules (the same patterns as `applyRules`): "stop contacting me" is forced
 urgent, "I will cancel" is flagged, and replies that promise money or shout in capitals are flagged, all checked on the original message
 and its English translation. Checked on six test messages (English, curly apostrophe, a bare STOP, Arabic, "cancel the meeting", a refund
-promise). This exported file has the change; the running copy picks it up the next time the workflow is imported.
+promise). The live workflow was updated the same evening and stayed switched on.
 
 Two of them are exported next to this file ([telecaller.workflow.json](telecaller.workflow.json), [ad-desk.workflow.json](ad-desk.workflow.json)). Six more workflows are built and ready (Lead Gen replies every 30 minutes, Meta Ad Desk, AI Telecaller,
 Image Studio budget check at 8 pm, gold price alert at 1 pm, morning digest at 9 am), each with the same
